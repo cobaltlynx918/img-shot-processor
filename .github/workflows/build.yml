@@ -40,6 +40,15 @@ jobs:
           echo "CFBundleIdentifier=$BID"
           test -n "$BID" || { echo "::error::CFBundleIdentifier missing"; exit 1; }
 
+      - name: Inject font resource (fallback)
+        run: |
+          APP="${{ steps.locate.outputs.app_path }}"
+          echo "=== .app contents before inject ==="
+          ls -la "$APP"
+          cp -f Resources/SourceHanSansBold.otf "$APP/SourceHanSansBold.otf"
+          echo "=== .app contents after inject ==="
+          ls -la "$APP"
+
       - name: Fakesign with ldid
         run: |
           APP="${{ steps.locate.outputs.app_path }}"

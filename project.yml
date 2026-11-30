@@ -30,7 +30,7 @@ targets:
     sources:
       - Sources
     resources:
-      - Resources
+      - Resources/SourceHanSansBold.otf
     icon:
       files:
         - Resources/AppIcon.png
@@ -42,6 +42,7 @@ targets:
         CFBundleName: "ShotToolApp"
         CFBundleVersion: "1"
         CFBundleShortVersionString: "1.0"
+        CFBundleIconName: "AppIcon"
         UILaunchScreen: {}
         UIRequiredDeviceCapabilities:
           - arm64
