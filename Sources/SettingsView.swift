@@ -1,4 +1,27 @@
 import SwiftUI
+import UIKit
+
+// 点击空白处收起键盘
+private func dismissKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                    to: nil, from: nil, for: nil)
+}
+
+// window 级点击识别器：点任意空白收键盘，但不拦截 UIControl（输入框/滑块/按钮照常响应）
+private final class KeyboardTapTarget: NSObject {
+    static let shared = KeyboardTapTarget()
+    @objc func dismiss() { dismissKeyboard() }
+}
+
+private final class KeyboardTapDelegate: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardTapDelegate()
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if let v = touch.view, v is UIControl { return false }
+        return true
+    }
+}
+
+private let kKeyboardTapTag = "settings_keyboard_dismiss"
 
 // 设置页：所有偏移参数一比一可改，改完存本地，不用重新编译
 struct SettingsView: View {
@@ -78,6 +101,36 @@ struct SettingsView: View {
             }
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
+            .contentShape(Rectangle())
+            .onTapGesture { dismissKeyboard() }
+            .onAppear { installKeyboardTap() }
+            .onDisappear { removeKeyboardTap() }
         }
+    }
+
+    private func keyWindow() -> UIWindow? {
+        if #available(iOS 15.0, *) {
+            return UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+                .first { $0.isKeyWindow }
+        }
+        return UIApplication.shared.windows.first { $0.isKeyWindow }
+    }
+
+    private func installKeyboardTap() {
+        guard let win = keyWindow() else { return }
+        if win.gestureRecognizers?.contains(where: { $0.accessibilityLabel == kKeyboardTapTag }) == true { return }
+        let tap = UITapGestureRecognizer(target: KeyboardTapTarget.shared,
+                                         action: #selector(KeyboardTapTarget.dismiss))
+        tap.cancelsTouchesInView = false
+        tap.delegate = KeyboardTapDelegate.shared
+        tap.accessibilityLabel = kKeyboardTapTag
+        win.addGestureRecognizer(tap)
+    }
+
+    private func removeKeyboardTap() {
+        guard let win = keyWindow() else { return }
+        win.gestureRecognizers?.removeAll { $0.accessibilityLabel == kKeyboardTapTag }
     }
 }
