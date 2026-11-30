@@ -45,10 +45,11 @@ final class AppConfig: ObservableObject {
 
     private init() {
         let d = UserDefaults.standard
-        func b(_ k: String, _ def: Bool) -> Bool { d.object(forKey: kPrefix+k) as? Bool ?? def }
-        func s(_ k: String, _ def: String) -> String { d.string(forKey: kPrefix+k) ?? def }
+        let pf = "shotcfg_v1_"   // 局部常量，避免初始化期间引用 self
+        func b(_ k: String, _ def: Bool) -> Bool { d.object(forKey: pf+k) as? Bool ?? def }
+        func s(_ k: String, _ def: String) -> String { d.string(forKey: pf+k) ?? def }
         func f(_ k: String, _ def: Double) -> Double {
-            if d.object(forKey: kPrefix+k) != nil { return d.double(forKey: kPrefix+k) }
+            if d.object(forKey: pf+k) != nil { return d.double(forKey: pf+k) }
             return def
         }
 
