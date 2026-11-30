@@ -40,13 +40,42 @@ jobs:
           echo "CFBundleIdentifier=$BID"
           test -n "$BID" || { echo "::error::CFBundleIdentifier missing"; exit 1; }
 
-      - name: Inject font resource (fallback)
+      - name: Inject font + compile app icon
         run: |
           APP="${{ steps.locate.outputs.app_path }}"
-          echo "=== .app contents before inject ==="
-          ls -la "$APP"
+          # 字体直接放进 .app 根目录
           cp -f Resources/SourceHanSansBold.otf "$APP/SourceHanSansBold.otf"
-          echo "=== .app contents after inject ==="
+
+          # 用 actool 手动编译图标：建标准 xcassets 结构 → 编译出 Assets.car
+          XCASSETS="build/IconAssets.xcassets"
+          ICONSET="$XCASSETS/AppIcon.appiconset"
+          mkdir -p "$ICONSET"
+          cp Resources/AppIcon.png "$ICONSET/AppIcon.png"
+          cat > "$ICONSET/Contents.json" <<'JSON'
+          {
+            "images": [
+              {"size":"20x20","idiom":"iphone","scale":"2x","filename":"AppIcon.png"},
+              {"size":"20x20","idiom":"iphone","scale":"3x","filename":"AppIcon.png"},
+              {"size":"29x29","idiom":"iphone","scale":"2x","filename":"AppIcon.png"},
+              {"size":"29x29","idiom":"iphone","scale":"3x","filename":"AppIcon.png"},
+              {"size":"40x40","idiom":"iphone","scale":"2x","filename":"AppIcon.png"},
+              {"size":"40x40","idiom":"iphone","scale":"3x","filename":"AppIcon.png"},
+              {"size":"60x60","idiom":"iphone","scale":"2x","filename":"AppIcon.png"},
+              {"size":"60x60","idiom":"iphone","scale":"3x","filename":"AppIcon.png"},
+              {"size":"1024x1024","idiom":"universal","platform":"ios","filename":"AppIcon.png"}
+            ],
+            "info": {"version":1,"author":"xcode"}
+          }
+          JSON
+          echo '{"info":{"version":1,"author":"xcode"}}' > "$XCASSETS/Contents.json"
+          ACTOOL=$(xcrun -find actool)
+          "$ACTOOL" "$XCASSETS" --compile "$APP" --platform iphoneos \
+             --minimum-deployment-target 15.0 --app-icon AppIcon \
+             --output-partial-info-plist /tmp/icon_partial.plist \
+             --target-device iphone --target-device ipad --compress-pngs 2>&1 || true
+          # 确认 Assets.car 生成
+          ls -la "$APP/Assets.car" 2>/dev/null && echo "ICON OK" || echo "ICON MISSING"
+          echo "=== .app contents ==="
           ls -la "$APP"
 
       - name: Fakesign with ldid
