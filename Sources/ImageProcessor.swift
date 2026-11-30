@@ -64,12 +64,16 @@ final class ImageProcessor {
 
     // ---------- OCR（对应 ocr_vision）----------
     private func ocrVision(_ img: UIImage) -> [OCRLine] {
-        guard let cg = img.cgImage else { return [] }
+        // 与原 py 一致：先存 JPEG(quality=88) 再送 Vision
+        guard let jpeg = img.jpegData(compressionQuality: 0.88),
+              let src = CGImageSourceCreateWithData(jpeg as CFData, nil),
+              let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return [] }
         let W = CGFloat(cg.width), H = CGFloat(cg.height)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["zh-Hans", "en"]
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
+        // py: req.setRecognitionLevel_(0) → Fast；usesLanguageCorrection 保持系统默认 true
+        request.recognitionLevel = .fast
+        request.usesLanguageCorrection = true
         let handler = VNImageRequestHandler(cgImage: cg, options: [:])
         try? handler.perform([request])
 
@@ -140,30 +144,35 @@ final class ImageProcessor {
                 text.draw(at: CGPoint(x: pad, y: pad), withAttributes: attrs)
             }
 
-            // 旋转 tile
-            let angle = CGFloat(cfg.watermarkAngle) * .pi / 180
-            let rotated = rotateImage(tile, angle: angle)
+            // 旋转 tile（传 py 角度，函数内部处理方向）
+            let rotated = rotateImage(tile, pyAngle: CGFloat(cfg.watermarkAngle))
 
             let rw = rotated.size.width, rh = rotated.size.height
             let sx = CGFloat(cfg.watermarkSpacingX), sy = CGFloat(cfg.watermarkSpacingY)
 
-            var row: Int = 0
+            // py: for y in range(-rh-40, H+rh, SPACING_Y)
+            //     offset_x = SPACING_X//2 if ((y//SPACING_Y)%2 == 0) else 0
+            // 用 y 的行号判奇偶，不用自增 row；否则水印网格会错开半格
             var y = -rh - 40
             while y < imgH + rh {
-                let offset = (row % 2 == 0) ? sx/2 : 0
+                let pyRow = Int(floor(y / sy))
+                let parity = ((pyRow % 2) + 2) % 2     // Python 负数取模语义
+                let offset = (parity == 0) ? sx/2 : 0
                 var x = -rw + offset
                 while x < imgW + rw {
                     rotated.draw(at: CGPoint(x: x, y: y))
                     x += sx
                 }
                 y += sy
-                row += 1
             }
         }
     }
 
     // 旋转图片（expand=true 效果）
-    private func rotateImage(_ tile: UIImage, angle: CGFloat) -> UIImage {
+    // 注意：py 的 PIL.rotate(-24) 负角是「顺时针」，而 UIKit 坐标下 CGContext.rotate(by:)
+    // 传负角是「逆时针」。为与 py 视觉一致，这里对传进来的角度取反。
+    private func rotateImage(_ tile: UIImage, pyAngle: CGFloat) -> UIImage {
+        let angle = -pyAngle * .pi / 180
         let bound = CGRect(origin: .zero, size: tile.size)
         let rotatedRect = bound.applying(CGAffineTransform(rotationAngle: angle))
         let newW = ceil(abs(rotatedRect.width)), newH = ceil(abs(rotatedRect.height))
@@ -210,7 +219,8 @@ final class ImageProcessor {
         if cfg.debugReport {
             for (i, l) in lines.enumerated() { w("OCR[\(i)]: y=\(l.yCenter), txt=「\(l.text)」") }
         }
-        lines.sort { boxYMax($0.box) > boxYMax($1.box) }   // 按 y 从大到小（对应 Python reverse）
+        // py: lines.sort(key=lambda x: max(p[1] for p in x[0])) → 按 y 下边界升序（从上往下）
+        lines.sort { boxYMax($0.box) < boxYMax($1.box) }
 
         var targetBox: [CGPoint]? = nil
         var targetTxt = ""
@@ -228,8 +238,9 @@ final class ImageProcessor {
             return nil
         }
 
-        let targetYMin = boxYMin(tBox)
-        let targetYMax = boxYMax(tBox)
+        // py 中会随「同行带括号块」扩展，故用 var
+        var targetYMin = boxYMin(tBox)
+        var targetYMax = boxYMax(tBox)
         let targetYCenter = (targetYMin + targetYMax) / 2
 
         // 找「商家自配/配送」标签框
@@ -256,6 +267,9 @@ final class ImageProcessor {
                 let y2c = (boxYMin(l.box) + boxYMax(l.box)) / 2
                 if abs(targetYCenter - y2c) < 35 && findParenIdx(l.text) != -1 {
                     eraseStartX = boxXMin(l.box)
+                    // py: target_y_min/max 同步扩展，否则涂抹高度不够、顶部文字残留
+                    targetYMin = min(targetYMin, boxYMin(l.box))
+                    targetYMax = max(targetYMax, boxYMax(l.box))
                     break
                 }
             }
