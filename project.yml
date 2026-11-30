@@ -1,0 +1,53 @@
+name: ShotToolApp
+options:
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  configs:
+    Release:
+      CODE_SIGNING_ALLOWED: "NO"
+      CODE_SIGNING_REQUIRED: "NO"
+      CODE_SIGN_IDENTITY: ""
+      SWIFT_VERSION: "5.0"
+      IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+      TARGETED_DEVICE_FAMILY: "1,2"
+      SUPPORTS_MACCATALYST: "NO"
+    Debug:
+      CODE_SIGNING_ALLOWED: "NO"
+      CODE_SIGNING_REQUIRED: "NO"
+      CODE_SIGN_IDENTITY: ""
+      SWIFT_VERSION: "5.0"
+      IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+      TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  ShotToolApp:
+    type: application
+    platform: iOS
+    bundleId: com.tools.imgproc
+    sources:
+      - Sources
+    resources:
+      - Resources
+    icon:
+      files:
+        - Resources/AppIcon.png
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleIdentifier: "com.tools.imgproc"
+        CFBundleDisplayName: "图片处理"
+        CFBundleName: "ShotToolApp"
+        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.0"
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities:
+          - arm64
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSPhotoLibraryUsageDescription: "需要访问相册以选择要处理的截图"
+        NSPhotoLibraryAddUsageDescription: "需要保存处理后的图片到相册"

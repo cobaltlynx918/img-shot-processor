@@ -1,0 +1,62 @@
+name: Build TrollStore IPA
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project ShotToolApp.xcodeproj -scheme ShotToolApp \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Locate .app
+        id: locate
+        run: |
+          APP="$(find build/Build/Products -name 'ShotToolApp.app' -type d | head -1)"
+          echo "APP=$APP"
+          test -n "$APP" || { echo "::error::.app not found"; exit 1; }
+          echo "app_path=$APP" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Info.plist
+        run: |
+          APP="${{ steps.locate.outputs.app_path }}"
+          plutil -lint "$APP/Info.plist"
+          BID=$(plutil -extract CFBundleIdentifier raw -o - "$APP/Info.plist")
+          echo "CFBundleIdentifier=$BID"
+          test -n "$BID" || { echo "::error::CFBundleIdentifier missing"; exit 1; }
+
+      - name: Fakesign with ldid
+        run: |
+          APP="${{ steps.locate.outputs.app_path }}"
+          ldid -SShotToolApp.entitlements "$APP/ShotToolApp"
+          echo "fakesigned"
+
+      - name: Package IPA
+        run: |
+          APP="${{ steps.locate.outputs.app_path }}"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry ShotToolApp-TrollStore.ipa Payload
+          ls -lh ShotToolApp-TrollStore.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShotToolApp-TrollStore
+          path: ShotToolApp-TrollStore.ipa
+          retention-days: 90
