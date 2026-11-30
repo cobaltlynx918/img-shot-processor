@@ -54,14 +54,14 @@ final class AppConfig: ObservableObject {
 
         debugReport      = b("debugReport", true)
         watermarkText    = s("watermarkText", "@吃喝必省客")
-        watermarkFontSize= f("watermarkFontSize", 40)
+        watermarkFontSize = f("watermarkFontSize", 40)
         watermarkColorR  = f("watermarkColorR", 0)
         watermarkColorG  = f("watermarkColorG", 0)
         watermarkColorB  = f("watermarkColorB", 0)
         watermarkColorA  = f("watermarkColorA", 100)     // Python (0,0,0,100)
         watermarkAngle   = f("watermarkAngle", -24)
-        watermarkSpacingX= f("watermarkSpacingX", 360)
-        watermarkSpacingY= f("watermarkSpacingY", 270)
+        watermarkSpacingX = f("watermarkSpacingX", 360)
+        watermarkSpacingY = f("watermarkSpacingY", 270)
 
         targetKeywords   = s("targetKeywords", "肯德基,麦当劳,宅急送,麦咖啡")
         paddingTop       = f("paddingTop", 15)
@@ -71,12 +71,12 @@ final class AppConfig: ObservableObject {
         eraseFillG       = f("eraseFillG", 255)
         eraseFillB       = f("eraseFillB", 255)
         eraseShiftRight  = f("eraseShiftRight", 22)
-        erasePaddingRight= f("erasePaddingRight", 15)
+        erasePaddingRight = f("erasePaddingRight", 15)
         erasePaddingY    = f("erasePaddingY", 4)
         outputDirName    = s("outputDirName", "团购处理_输出结果")
 
         shortNamesMapRaw = s("shortNamesMapRaw", "桂花风味酸梅汤=>酸梅汤")
-        blacklistKeywords= s("blacklistKeywords", "天府椒麻香辣粉,肯德基天府椒麻香辣粉")
+        blacklistKeywords = s("blacklistKeywords", "天府椒麻香辣粉,肯德基天府椒麻香辣粉")
         coreWordsRaw     = s("coreWordsRaw", """
 经典主食买一送一
 肯德基炸鸡饮料餐
