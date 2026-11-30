@@ -44,10 +44,18 @@ final class ImageProcessor {
            let provider = CGDataProvider(url: url as CFURL),
            let cgFont = CGFont(provider) {
             CTFontManagerRegisterGraphicsFont(cgFont, nil)
+            // iOS 15 兼容：用 PostScript 名称创建 UIFont（不用 init(ctFont:)）
+            let psName = CTFontCopyPostScriptName(cgFont) as String
+            if let f = UIFont(name: psName, size: size) {
+                fontCache[key] = f
+                return f
+            }
             let ct = CTFontCreateWithGraphicsFont(cgFont, size, nil, nil)
-            let f = UIFont(ctFont: ct)
-            fontCache[key] = f
-            return f
+            let ctName = CTFontCopyPostScriptName(ct) as String
+            if let f = UIFont(name: ctName, size: size) {
+                fontCache[key] = f
+                return f
+            }
         }
         // 回退系统字体
         let f = UIFont.systemFont(ofSize: size, weight: .bold)

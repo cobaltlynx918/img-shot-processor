@@ -161,9 +161,11 @@ V50餐
         coreWordsRaw.split(separator: "\n").map{ String($0).trimmingCharacters(in: .whitespaces) }.filter{ !$0.isEmpty }
     }
     var shortNamesMap: [(String,String)] {
-        shortNamesMapRaw.split(separator: ",").compactMap { part in
-            let kv = part.split(separator: "=>", maxSplits: 1)
-            if kv.count == 2 { return (String(kv[0]).trimmingCharacters(in: .whitespaces), String(kv[1]).trimmingCharacters(in: .whitespaces)) }
+        shortNamesMapRaw.components(separatedBy: ",").compactMap { part in
+            let kv = part.components(separatedBy: "=>")
+            if kv.count >= 2 {
+                return (kv[0].trimmingCharacters(in: .whitespaces), kv[1].trimmingCharacters(in: .whitespaces))
+            }
             return nil
         }
     }
